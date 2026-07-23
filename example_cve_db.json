@@ -1,0 +1,42 @@
+[
+  {
+    "product_keywords": ["logix designer", "studio 5000"],
+    "cve": "CVE-2022-1159",
+    "cvss": 7.7,
+    "severity": "High",
+    "summary": "An attacker with administrator access on a workstation running Studio 5000 Logix Designer could inject controller code undetectable to a user.",
+    "source": "CISA ICSA-22-090-07"
+  },
+  {
+    "product_keywords": ["controllogix", "compactlogix", "guardlogix"],
+    "cve": "CVE-2022-1161",
+    "cvss": 10.0,
+    "severity": "Critical",
+    "summary": "Affected Logix controller firmware writes user-readable program code to a separate memory location from the executed compiled code, allowing an attacker to modify one without the other, so an operator sees only normal-looking code.",
+    "source": "CISA ICSA-22-090-05"
+  },
+  {
+    "product_keywords": ["simatic s7-1200", "s7-1200"],
+    "cve": "CVE-2021-37172",
+    "cvss": 8.1,
+    "severity": "High",
+    "summary": "Affected S7-1200 CPU family devices fail to authenticate against configured passwords when provisioned using TIA Portal v13, allowing an attacker using TIA Portal v13+ to bypass authentication and download arbitrary programs to the PLC.",
+    "source": "CISA ICSA-21-222-09 (Update A)"
+  },
+  {
+    "product_keywords": ["simatic s7-1200", "s7-1200"],
+    "cve": "CVE-2025-24811",
+    "cvss": 7.5,
+    "severity": "High",
+    "summary": "Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 80/TCP, allowing an unauthenticated attacker to cause a denial of service.",
+    "source": "CISA ICSA-25-044-01"
+  },
+  {
+    "product_keywords": ["simatic s7-1200", "s7-1200"],
+    "cve": "CVE-2025-24812",
+    "cvss": 7.5,
+    "severity": "High",
+    "summary": "Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 102/TCP, allowing an attacker to cause a denial of service.",
+    "source": "CISA ICSA-25-044-01"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "extra_ot_ports": {
+    "20547": "Example Vendor Protocol -- replace with your own"
+  },
+  "extra_it_risk_ports": {
+    "3306": "MySQL",
+    "5432": "PostgreSQL",
+    "6379": "Redis"
+  },
+  "multi_talker_threshold": 2,
+  "broadcast_threshold": 200,
+  "off_hours": {
+    "start_hour": 18,
+    "end_hour": 6,
+    "flag_weekends": true
+  }
+}
