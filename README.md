@@ -132,10 +132,10 @@ sections of the MD/PDF, and in the `mitre_attack` field of the JSON/CSV).
 Technique IDs are verified against `attack.mitre.org` at the time of
 writing; the *mapping* from a given risk to a technique is an approximate
 triage aid, not a formal, certified technique-detection engine — e.g. write
-commands map to **T0855 Unauthorized Command Message**, restart/STOP
+commands map to **T1692.001 Unauthorized Message: Command Message**, restart/STOP
 commands to **T0816 Device Restart/Shutdown**, OT ports found via scanning
 to **T0846.001 Remote System Discovery: Port Scan**, default SNMP strings to
-**T0812 Default Credentials**, and so on.
+**T1694.001 Insecure Credentials: Default Credentials**, and so on.
 
 ## Output format
 

@@ -222,19 +222,19 @@ ENIP_CMD_LIST_IDENTITY = 0x0063
 CIP_ITEM_TYPES_WITH_DATA = (0x00A1, 0x00B1, 0x00B2)
 
 # ---------------------------------------------------------------------------
-# MITRE ATT&CK for ICS reference (technique IDs verified against attack.mitre.org)
+# MITRE ATT&CK for ICS reference (technique IDs checked against the October 2026 ATT&CK for ICS release)
 # Mappings from our risk categories to techniques are approximate triage aids,
 # not a formal detection engine.
 # ---------------------------------------------------------------------------
 
 MITRE_ICS = {
-    "T0855": "Unauthorized Command Message",
+    "T1692.001": "Unauthorized Message: Command Message",  # was T0855 (retired in ATT&CK for ICS, Oct 2026)
     "T0816": "Device Restart/Shutdown",
     "T0846": "Remote System Discovery",
     "T0846.001": "Remote System Discovery: Port Scan",
     "T0888": "Remote System Information Discovery",
     "T0842": "Network Sniffing",
-    "T0812": "Default Credentials",
+    "T1694.001": "Insecure Credentials: Default Credentials",  # was T0812 (retired in ATT&CK for ICS, Oct 2026)
     "T0866": "Exploitation of Remote Services",
     "T0886": "Remote Services",
     "T0885": "Commonly Used Port",
@@ -917,7 +917,7 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
                             "substation LAN, disable unused subscribers, and where supported adopt IEC 62351-6 "
                             "GOOSE authentication."),
                 references=["IEC 62351-6", "IEC 61850-8-1", "NIST SP 800-82r3 §6"],
-                mitre_attack=mitre("T0855"),
+                mitre_attack=mitre("T1692.001"),
             )
 
         if pf.sv_frame_count:
@@ -971,7 +971,7 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
                             "control-direction commands; require dual-authorization / change-management approval "
                             "for production writes."),
                 references=["IEC 62443-3-3 SR 2.x (Use Control)", "NIST SP 800-82r3 §5.6", "ISA-62443-2-1"],
-                mitre_attack=mitre("T0855"),
+                mitre_attack=mitre("T1692.001"),
             )
 
         off_hours_events = check_off_hours(pf.write_events + pf.restart_stop_events, cfg["off_hours"])
@@ -989,7 +989,7 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
                             "potential incident. Adjust the off_hours window in the tool's config to match your "
                             "actual maintenance schedule (values are UTC)."),
                 references=["IEC 62443-2-1 (change management)", "NIST SP 800-82r3 §5.6"],
-                mitre_attack=mitre("T0855", "T0816"),
+                mitre_attack=mitre("T1692.001", "T0816"),
             )
 
         if pf.restart_stop_events:
@@ -1090,7 +1090,7 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
                             "device configuration with no real authentication. Change to unique, non-default "
                             "strings at minimum, and migrate to SNMPv3 with authentication and encryption."),
                 references=["CIS Controls v8 §4", "NIST SP 800-82r3 §6"],
-                mitre_attack=mitre("T0812"),
+                mitre_attack=mitre("T1694.001"),
             )
 
         if pf.external_egress_events:
@@ -1169,7 +1169,7 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
                                     "findings if available). Restrict SNMP to a management VLAN and migrate to "
                                     "SNMPv3."),
                         references=["NIST SP 800-82r3 §6"],
-                        mitre_attack=mitre("T0812"),
+                        mitre_attack=mitre("T1694.001"),
                     )
 
         reg.add(
