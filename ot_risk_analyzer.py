@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ot_risk_analyzer.py  (v3)
+ot_risk_analyzer.py  (v3.1)
 
 Ingests a PCAP (as you'd capture/open in Wireshark) and/or an Nmap XML scan
 of an OT/ICS network, analyzes both for OT-specific security risks, and
@@ -45,6 +45,7 @@ CONFIG FILE (--config, optional JSON)
       "extra_ot_ports": {"20547": "My Vendor Protocol"},
       "extra_it_risk_ports": {"3306": "MySQL"},
       "multi_talker_threshold": 2,
+      "multi_talker_threshold_by_port": {"1502": 1, "20000": 1},
       "broadcast_threshold": 200,
       "off_hours": {"start_hour": 18, "end_hour": 6, "flag_weekends": true}
     }
@@ -202,12 +203,21 @@ DNP3_FUNCTION_CODES = {
     24: ("Freeze and Clear", "control"),
 }
 
+# Safety-system engineering protocols should only ever have one client (the SIS engineering workstation).
+DEFAULT_TALKER_THRESHOLD_BY_PORT = {1502: 1}
+
 S7_STOP_FUNC = 0x29
-S7_START_FUNC = 0x28
+S7_START_FUNC = 0x28   # PI-Service; the service name says what it does
+S7_DOWNLOAD_FUNCS = {0x1A: "Request download (program/block download)", 0x1B: "Download block", 0x1F: "End upload"}
+S7_PI_SERVICES = {b"P_PROGRAM": "PLC START (P_PROGRAM)", b"_INSE": "Insert/activate block (_INSE)",
+                  b"_DELE": "Delete block (_DELE)", b"_GARB": "Compress memory (_GARB)", b"_MODU": "Copy RAM to ROM (_MODU)"}
 
-BACNET_WRITE_SERVICES = {15: "WriteProperty", 24: "WritePropertyMultiple"}
+BACNET_WRITE_SERVICES = {15: "WriteProperty", 16: "WritePropertyMultiple"}
+BACNET_RESTART_SERVICES = {20: "ReinitializeDevice", 17: "DeviceCommunicationControl"}
 
-IEC104_COMMAND_TYPES = set(range(45, 52))
+IEC104_COMMAND_TYPES = set(range(45, 52)) | set(range(58, 65))   # C_SC..C_BO, with and without CP56 time tag
+IEC104_RESTART_TYPES = {105: "Reset process command (C_RP_NA_1)"}
+IEC104_COT_ACTIVATION = 6
 
 CIP_WRITE_SERVICES = {
     0x10: "Set_Attribute_Single",
@@ -273,6 +283,8 @@ def load_config(path):
         cfg["extra_it_risk_ports"] = user_cfg["extra_it_risk_ports"]
     if "off_hours" in user_cfg:
         cfg["off_hours"].update(user_cfg["off_hours"])
+    if "multi_talker_threshold_by_port" in user_cfg:
+        cfg["multi_talker_threshold_by_port"] = user_cfg["multi_talker_threshold_by_port"]
     return cfg
 
 
@@ -359,6 +371,8 @@ class PcapFindings:
         self.opcua_certs_seen = 0
         self.opcua_cert_issues = []
         self.snmp_community_strings = set()
+        self.snmp_events = []
+        self._udp_initiator = {}
         self.talkers_per_ot_port = defaultdict(set)
         self.destinations_per_ot_port = defaultdict(set)
         self.unencrypted_protocols_seen = set()
@@ -379,7 +393,7 @@ def _ip_pair(pkt):
     return None, None
 
 
-def parse_modbus(payload, src, dst, ts, findings):
+def parse_modbus(payload, src, dst, ts, findings, is_request=True):
     if len(payload) < 8:
         return
     try:
@@ -391,7 +405,8 @@ def parse_modbus(payload, src, dst, ts, findings):
         is_exception = bool(fc & 0x80)
         name, kind = MODBUS_FUNCTION_CODES.get(base_fc, (f"Function {base_fc}", "other"))
         findings.unencrypted_protocols_seen.add("Modbus/TCP")
-        if is_exception:
+        if is_exception or not is_request:
+            # responses echo the request's function code; count each command once, on the request
             return
         if kind == "write":
             findings.write_events.append({
@@ -417,6 +432,9 @@ def parse_dnp3(payload, src, dst, ts, findings):
         idx = 10
         if idx + 2 > len(payload):
             return
+        if not (payload[3] & 0x80):
+            # DIR bit clear = sent by the outstation; commands only come from a master
+            return
         func_code = payload[idx + 2] if idx + 2 < len(payload) else None
         if func_code is None:
             return
@@ -435,69 +453,121 @@ def parse_dnp3(payload, src, dst, ts, findings):
         findings.errors.append(f"dnp3 parse error: {e}")
 
 
-def parse_s7comm(payload, src, dst, ts, findings):
+def parse_s7comm(payload, src, dst, ts, findings, is_request=True):
     findings.unencrypted_protocols_seen.add("S7comm")
-    idx = payload.find(b"\x32")
-    if idx == -1 or idx + 2 > len(payload):
-        return
-    try:
-        rosctr = payload[idx + 1]
-        if rosctr == 1 and idx + 17 < len(payload):
-            param_offset = idx + 10 + 2
-            if param_offset < len(payload):
-                func = payload[param_offset]
-                if func == S7_STOP_FUNC:
-                    findings.restart_stop_events.append({
-                        "protocol": "S7comm", "detail": "PLC STOP request",
-                        "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)
-                    })
-                elif func == S7_START_FUNC:
-                    findings.restart_stop_events.append({
-                        "protocol": "S7comm", "detail": "PLC (re)START-related request",
-                        "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)
-                    })
-    except Exception as e:
-        findings.errors.append(f"s7comm parse error: {e}")
+    # ISO-on-TCP: TPKT (4 bytes) + COTP (length byte + header) + S7 PDU starting with 0x32.
+    # A segment can carry several TPKT frames, so walk them.
+    off = 0
+    while off + 7 <= len(payload):
+        if payload[off] != 0x03:
+            return
+        tpkt_len = struct.unpack(">H", payload[off + 2:off + 4])[0]
+        if tpkt_len < 7:
+            return
+        frame = payload[off:off + tpkt_len]
+        off += tpkt_len
+        cotp_len = frame[4]
+        if len(frame) < 6 or frame[5] != 0xF0:          # only COTP Data (DT) frames carry S7
+            continue
+        s7 = frame[5 + cotp_len:]
+        if len(s7) < 10 or s7[0] != 0x32:
+            continue
+        rosctr = s7[1]
+        if rosctr != 1:                                # Job requests only; Ack-Data replies are not commands
+            continue
+        param_len = struct.unpack(">H", s7[6:8])[0]
+        param = s7[10:10 + param_len]
+        if not param:
+            continue
+        func = param[0]
+        ev = {"protocol": "S7comm", "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)}
+        try:
+            if func == S7_STOP_FUNC:
+                findings.restart_stop_events.append(dict(ev, detail="PLC STOP request"))
+            elif func == S7_START_FUNC:
+                name = next((v for k, v in S7_PI_SERVICES.items() if k in param), "PI-Service request")
+                if b"P_PROGRAM" in param:
+                    findings.restart_stop_events.append(dict(ev, detail=name))
+                else:
+                    findings.write_events.append(dict(ev, detail="S7 " + name))
+            elif func in S7_DOWNLOAD_FUNCS:
+                findings.write_events.append(dict(ev, detail="S7 " + S7_DOWNLOAD_FUNCS[func]))
+        except Exception as e:
+            findings.errors.append(f"s7comm parse error: {e}")
+
+
+def bacnet_apdu(payload):
+    """Return (pdu_type, service) for a BACnet/IP frame, or (None, None)."""
+    if len(payload) < 6 or payload[0] != 0x81:
+        return None, None
+    i = 4
+    if payload[i] != 0x01:                 # NPDU version
+        return None, None
+    ctrl = payload[i + 1]
+    i += 2
+    if ctrl & 0x80:                        # network-layer message, no APDU
+        return None, None
+    if ctrl & 0x20:                        # destination specifier
+        dlen = payload[i + 2]
+        i += 3 + dlen
+    if ctrl & 0x08:                        # source specifier
+        slen = payload[i + 2]
+        i += 3 + slen
+    if ctrl & 0x20:
+        i += 1                             # hop count
+    if i >= len(payload):
+        return None, None
+    pdu_type = payload[i] >> 4
+    if pdu_type == 0:                      # confirmed request
+        seg = payload[i] & 0x08
+        j = i + 3 + (2 if seg else 0)
+        return 0, payload[j] if j < len(payload) else None
+    if pdu_type == 1:                      # unconfirmed request
+        return 1, payload[i + 1] if i + 1 < len(payload) else None
+    return pdu_type, None
 
 
 def parse_bacnet(payload, src, dst, ts, findings):
     findings.unencrypted_protocols_seen.add("BACnet/IP")
     if len(payload) < 4 or payload[0] != 0x81:
         return
-    bvlc_func = payload[1]
-    if bvlc_func in (0x0B,):
-        findings.discovery_broadcasts["BACnet/IP Who-Is/broadcast"] += 1
     try:
-        for i in range(4, min(len(payload) - 1, 20)):
-            if payload[i] in BACNET_WRITE_SERVICES and (payload[i - 1] & 0xF0) == 0x00:
-                findings.write_events.append({
-                    "protocol": "BACnet/IP", "detail": BACNET_WRITE_SERVICES[payload[i]],
-                    "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)
-                })
-                break
+        pdu_type, service = bacnet_apdu(payload)
+        if pdu_type == 1 and service in (7, 8):     # Who-Has / Who-Is
+            findings.discovery_broadcasts["BACnet/IP Who-Is/Who-Has"] += 1
+        elif payload[1] == 0x0B and pdu_type is None:
+            findings.discovery_broadcasts["BACnet/IP broadcast"] += 1
+        if pdu_type != 0:
+            return
+        ev = {"protocol": "BACnet/IP", "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)}
+        if service in BACNET_WRITE_SERVICES:
+            findings.write_events.append(dict(ev, detail=BACNET_WRITE_SERVICES[service]))
+        elif service in BACNET_RESTART_SERVICES:
+            findings.restart_stop_events.append(dict(ev, detail=BACNET_RESTART_SERVICES[service]))
     except Exception as e:
         findings.errors.append(f"bacnet parse error: {e}")
 
 
 def parse_iec104(payload, src, dst, ts, findings):
     findings.unencrypted_protocols_seen.add("IEC 60870-5-104")
-    if len(payload) < 6 or payload[0] != 0x68:
-        return
+    off = 0
     try:
-        ctrl1 = payload[2]
-        if ctrl1 & 0x01 == 0:
-            asdu_offset = 6
-            if asdu_offset < len(payload):
-                type_id = payload[asdu_offset]
-                if type_id in IEC104_COMMAND_TYPES:
-                    findings.write_events.append({
-                        "protocol": "IEC 60870-5-104",
-                        "detail": f"Command ASDU type {type_id}",
-                        "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)
-                    })
+        while off + 6 <= len(payload) and payload[off] == 0x68:
+            apdu_len = payload[off + 1]
+            apdu = payload[off:off + 2 + apdu_len]
+            off += 2 + apdu_len
+            if len(apdu) < 12 or apdu[2] & 0x01:          # U- and S-frames carry no ASDU
+                continue
+            type_id, cot = apdu[6], apdu[8] & 0x3F
+            if cot != IEC104_COT_ACTIVATION:               # skip ActCon / ActTerm / monitor direction
+                continue
+            ev = {"protocol": "IEC 60870-5-104", "src": src, "dst": dst, "time": iso_from_epoch(ts), "epoch": float(ts)}
+            if type_id in IEC104_COMMAND_TYPES:
+                findings.write_events.append(dict(ev, detail=f"Command ASDU type {type_id}"))
+            elif type_id in IEC104_RESTART_TYPES:
+                findings.restart_stop_events.append(dict(ev, detail=IEC104_RESTART_TYPES[type_id]))
     except Exception as e:
         findings.errors.append(f"iec104 parse error: {e}")
-
 
 def parse_opcua(payload, src, dst, ts, findings):
     findings.unencrypted_protocols_seen.add("OPC UA")
@@ -587,10 +657,38 @@ def parse_enip(payload, src, dst, ts, findings):
         findings.errors.append(f"enip/cip parse error: {e}")
 
 
+SNMP_DEFAULT_COMMUNITIES = {"public", "private", "community", "admin", "manager", "secret", "cisco", "default"}
+SNMP_PDU_NAMES = {0xA0: "get", 0xA1: "get-next", 0xA2: "response", 0xA3: "set", 0xA4: "trap", 0xA5: "get-bulk", 0xA6: "inform", 0xA7: "trap-v2", 0xA8: "report"}
+
+
+def _ber_len(b, i):
+    n = b[i]
+    if n < 0x80:
+        return n, i + 1
+    k = n & 0x7F
+    return int.from_bytes(b[i + 1:i + 1 + k], "big"), i + 1 + k
+
+
 def parse_snmp_community(payload, src, dst, findings):
-    for community in (b"public", b"private"):
-        if community in payload:
-            findings.snmp_community_strings.add(community.decode())
+    """SNMP v1/v2c: SEQUENCE { INTEGER version, OCTET STRING community, PDU }."""
+    try:
+        if len(payload) < 8 or payload[0] != 0x30:
+            return
+        _, i = _ber_len(payload, 1)
+        if payload[i] != 0x02:
+            return
+        vlen, i = _ber_len(payload, i + 1)
+        version = int.from_bytes(payload[i:i + vlen], "big")
+        i += vlen
+        if version not in (0, 1) or payload[i] != 0x04:          # v3 has no community string
+            return
+        clen, i = _ber_len(payload, i + 1)
+        community = payload[i:i + clen].decode("utf-8", "replace")
+        pdu = SNMP_PDU_NAMES.get(payload[i + clen], "pdu") if i + clen < len(payload) else "pdu"
+        findings.snmp_community_strings.add(community)
+        findings.snmp_events.append({"community": community, "pdu": pdu, "version": "v1" if version == 0 else "v2c", "src": src, "dst": dst})
+    except Exception as e:
+        findings.errors.append(f"snmp parse error: {e}")
 
 
 def is_external_ip(ip):
@@ -660,22 +758,39 @@ def analyze_pcap(path):
             continue
 
         proto_name = OT_PORTS.get(matched_port, "SNMP")
-        if Raw not in pkt:
+        # Read the application bytes from the transport layer. Scapy decodes some protocols
+        # itself (SNMP, NTP, DNS...), in which case there is no Raw layer to read from.
+        l4 = pkt[TCP] if TCP in pkt else pkt[UDP]
+        payload = bytes(l4.payload)
+        if not payload:
             if matched_port is not None:
                 findings.ot_flows[proto_name] += 1
             continue
 
-        payload = bytes(pkt[Raw].load)
-
+        is_request = True
         if matched_port is not None:
             findings.ot_flows[proto_name] += 1
             findings.ot_endpoints[proto_name].add((src, dst))
-            findings.talkers_per_ot_port[matched_port].add(src if dport == matched_port else dst)
-            findings.destinations_per_ot_port[matched_port].add(dst if dport == matched_port else src)
+            if sport == dport:
+                # Same port on both sides (BACnet 47808, EtherNet/IP I/O 2222, FINS 9600...): the
+                # host that spoke first in this pair is the initiator; the other side only answers.
+                pair = (matched_port, frozenset((src, dst)))
+                first = findings._udp_initiator.setdefault(pair, src)
+                client, server = (src, dst) if first == src else (dst, src)
+                is_request = first == src
+            else:
+                client, server = (src, dst) if dport == matched_port else (dst, src)
+                is_request = dport == matched_port
+            bac = bacnet_apdu(payload) if matched_port == 47808 else None
+            # BACnet: only confirmed requests and Who-Is/Who-Has come from a "client"; replies and
+            # I-Am / COV notifications are devices answering or announcing themselves.
+            if not bac or bac[0] == 0 or (bac[0] == 1 and bac[1] in (7, 8)):
+                findings.talkers_per_ot_port[matched_port].add(client)
+                findings.destinations_per_ot_port[matched_port].add(server)
 
         try:
             if matched_port == 502:
-                parse_modbus(payload, src, dst, ts, findings)
+                parse_modbus(payload, src, dst, ts, findings, is_request)
             elif matched_port == 20000:
                 parse_dnp3(payload, src, dst, ts, findings)
             elif matched_port == 102:
@@ -1030,13 +1145,15 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
                 references=["NIST SP 800-82r3 §6.2 (network segmentation)"],
             )
 
+        per_port = {int(k): int(v) for k, v in cfg.get("multi_talker_threshold_by_port", {}).items()}
         for port, talkers in pf.talkers_per_ot_port.items():
-            if len(talkers) > cfg["multi_talker_threshold"]:
+            limit = per_port.get(port, DEFAULT_TALKER_THRESHOLD_BY_PORT.get(port, cfg["multi_talker_threshold"]))
+            if len(talkers) > limit:
                 proto = OT_PORTS.get(port, str(port))
                 reg.add(
                     title=f"Multiple distinct source hosts communicating on {proto} (port {port}) -- master/slave pattern violation",
                     severity="High", ot_impact=["Integrity", "Availability"], likelihood="Medium",
-                    evidence=f"{len(talkers)} distinct source IPs seen (threshold: {cfg['multi_talker_threshold']}): {sorted(talkers)}",
+                    evidence=f"{len(talkers)} distinct source IPs seen (threshold: {limit}): {sorted(talkers)}",
                     mitigation=("Classic OT protocols assume a single master polling one or more slaves. More "
                                 "hosts originating traffic to the same OT device/port than expected is unusual "
                                 "and may indicate an unauthorized engineering laptop, a rogue device, or lateral "
@@ -1081,11 +1198,16 @@ def build_risk_register(pcap_findings=None, nmap_findings=None, config=None, bas
             )
 
         if pf.snmp_community_strings:
+            defaults = sorted(c for c in pf.snmp_community_strings if c.lower() in SNMP_DEFAULT_COMMUNITIES)
+            sets = [e for e in pf.snmp_events if e["pdu"] == "set"]
+            pairs = sorted({(e["src"], e["dst"], e["community"], e["pdu"]) for e in pf.snmp_events if e["pdu"] != "response"})
             reg.add(
-                title="SNMP with default/well-known community strings observed ({})".format(
-                    ", ".join(sorted(pf.snmp_community_strings))),
-                severity="High", ot_impact=["Confidentiality", "Integrity"], likelihood="High",
-                evidence=f"Community strings seen in cleartext: {sorted(pf.snmp_community_strings)}",
+                title=("SNMP with default/well-known community strings observed ({})".format(", ".join(defaults)) if defaults
+                       else "SNMP v1/v2c community strings sent in cleartext"),
+                severity="High" if defaults or sets else "Medium", ot_impact=["Confidentiality", "Integrity"], likelihood="High",
+                evidence=(f"Community strings seen in cleartext: {sorted(pf.snmp_community_strings)}. "
+                          + (f"{len(sets)} SNMP SET request(s) (configuration writes). " if sets else "")
+                          + f"Requests (src -> dst, community, PDU): {pairs[:10]}"),
                 mitigation=("Default SNMP v1/v2c community strings allow read (and sometimes write) access to "
                             "device configuration with no real authentication. Change to unique, non-default "
                             "strings at minimum, and migrate to SNMPv3 with authentication and encryption."),

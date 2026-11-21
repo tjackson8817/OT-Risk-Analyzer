@@ -8,6 +8,9 @@
     "6379": "Redis"
   },
   "multi_talker_threshold": 2,
+  "multi_talker_threshold_by_port": {
+    "1502": 1
+  },
   "broadcast_threshold": 200,
   "off_hours": {
     "start_hour": 18,

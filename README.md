@@ -1,10 +1,21 @@
-# OT Risk Analyzer (v3)
+# OT Risk Analyzer (v3.1)
 
 Analyzes a PCAP (the kind you'd capture/open in Wireshark) and/or an Nmap XML
 scan of an OT/ICS network, then produces a **prioritized risk register with
 mitigations** — as Markdown, JSON, CSV, and a shareable PDF — plus an
 executive summary, MITRE ATT&CK for ICS mappings, and optional CVE
 correlation.
+
+## What's new in v3.1 (November 2026)
+
+Fixes found by testing against realistic multi-vendor plant captures:
+
+- **S7 PLC STOP is now detected.** The S7comm parser now walks the TPKT/COTP headers properly, so STOP commands in real captures are reported. It also reports PLC START (PI-Service `P_PROGRAM`), program/block download and block insert/delete.
+- **SNMP community strings are now reported.** Previously they were never seen in real captures, because scapy decodes SNMP itself. Any v1/v2c community string is now read from the packet. Defaults (public, private and similar) raise the severity, and SNMP SET requests are called out.
+- **No more double counting.** Modbus write and diagnostic replies, DNP3 outstation responses, and IEC 104 confirmations (ActCon/ActTerm) are no longer counted as extra commands. Only the request counts.
+- **Fewer false "multiple masters" alerts.** Devices that only reply, such as EtherNet/IP I/O adapters, BACnet devices answering or announcing themselves, and UDP peers using the same port, are no longer counted as masters.
+- **New detections:** BACnet ReinitializeDevice and DeviceCommunicationControl, IEC 104 reset-process commands, IEC 104 commands with time tags (types 58-64), and the BACnet WritePropertyMultiple service code (corrected from 24 to 16).
+- **Per-port talker thresholds:** safety-system engineering traffic (Triconex TriStation, UDP 1502) is flagged as soon as a second host talks to it. Other ports can be tuned with `multi_talker_threshold_by_port`.
 
 ## Setup
 
@@ -50,6 +61,7 @@ Outputs, all sharing `--out-prefix`:
   "extra_ot_ports": {"20547": "My Vendor Protocol"},
   "extra_it_risk_ports": {"3306": "MySQL", "5432": "PostgreSQL"},
   "multi_talker_threshold": 2,
+  "multi_talker_threshold_by_port": {"1502": 1, "20000": 1},
   "broadcast_threshold": 200,
   "off_hours": {"start_hour": 18, "end_hour": 6, "flag_weekends": true}
 }
@@ -58,6 +70,9 @@ All fields optional; anything omitted falls back to the built-in default.
 - `extra_ot_ports` / `extra_it_risk_ports`: add vendor- or site-specific ports.
 - `multi_talker_threshold`: distinct source IPs on one OT port before it's
   flagged as a master/slave-pattern violation.
+- `multi_talker_threshold_by_port`: the same limit for specific ports, for
+  example `{"20000": 1}` if DNP3 should only ever have one master. TriStation
+  (1502) defaults to 1.
 - `broadcast_threshold`: broadcast packet count before flagging as excessive.
 - `off_hours`: maintenance window in **UTC** — writes/restarts outside it
   get flagged.
@@ -94,19 +109,23 @@ internet for CVE data; it only matches against what you supply.
   BACnet/IP, IEC 60870-5-104, EtherNet/IP, OPC UA, PROFINET, EtherCAT,
   IEC 61850 GOOSE/Sampled Values)
 - Write/control commands — Modbus write coil/register, DNP3 Select/Operate/
-  Direct Operate, BACnet WriteProperty, IEC 104 command ASDUs, and
+  Direct Operate, BACnet WriteProperty/WritePropertyMultiple, IEC 104 command
+  ASDUs (with and without time tags), S7 program/block download, and
   EtherNet/IP CIP writes (Rockwell/Logix Write Tag Service, generic
   Set_Attribute services) — **now with CIP EPATH decoding**, so a Logix
   write shows the actual tag name (e.g. `Tag: 'MotorSpeed'`) or
   class/instance/attribute for generic CIP objects, not just the service name
-- PLC/RTU restart or STOP commands
+- PLC/RTU restart or STOP commands — S7 STOP/START, DNP3 cold/warm restart,
+  Modbus Restart Communications, BACnet ReinitializeDevice /
+  DeviceCommunicationControl, IEC 104 reset process
 - Off-hours control activity outside your configured maintenance window
 - Discovery/broadcast enumeration (BACnet Who-Is, EtherNet/IP ListIdentity,
   PROFINET DCP identify)
 - More than N distinct hosts talking to the same OT device/port
 - OPC UA sessions with no security policy, plus certificate inspection
   (expired/self-signed, when `cryptography` is installed)
-- SNMP with default community strings
+- SNMP v1/v2c community strings sent in cleartext (default strings and SET
+  requests called out)
 - IEC 61850 GOOSE (safety-relevant trip/interlock messaging) and Sampled
   Values streaming
 - PROFINET and EtherCAT raw-Ethernet fieldbus traffic
