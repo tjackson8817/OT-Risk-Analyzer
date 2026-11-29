@@ -1,0 +1,1271 @@
+{
+  "generated": "2026-11-22T22:21:06Z",
+  "inputs": {
+    "pcap": "/home/claude/ra_src/run/example_water_plant.pcap",
+    "nmap_xml": "/home/claude/ra_src/run/example_water_plant_nmap.xml"
+  },
+  "executive_summary": [
+    "This assessment analyzed a packet capture of 50 packets and an Nmap scan of 8 host(s) from an OT/ICS network and identified 38 distinct risk finding(s): 8 Critical, 25 High, 5 Medium, and 0 Low severity. The most represented impact categories are Integrity, Availability, Confidentiality, indicating the findings skew toward risks that could directly affect physical process safety and availability rather than purely IT-style confidentiality concerns.",
+    "Specifically, the capture contains 6 write/control command(s) observed on the wire; 1 device restart/stop command(s) observed; 2 instance(s) of an OT-associated host reaching an external/internet address; 5 IEC 61850 GOOSE (protection/trip) frame(s).",
+    "The Nmap scan found 6 host(s) exposing both OT protocols and general-purpose IT services on the same device -- these converged hosts represent the highest-value targets for an attacker moving from IT to OT and should be segmented as a priority.",
+    "Priority should go to the 33 Critical/High severity item(s) in the risk register below, particularly any involving Safety or Availability impact, before addressing Medium/Low findings. This report is a fast-triage tool and does not replace a certified ICS security assessment; validate each finding against your asset inventory and change records before acting."
+  ],
+  "summary": {
+    "total_risks": 38,
+    "by_severity": {
+      "Medium": 5,
+      "High": 25,
+      "Critical": 8
+    }
+  },
+  "pcap_overview": {
+    "packet_count": 50,
+    "ot_protocol_traffic": {
+      "Modbus/TCP": 33,
+      "DNP3": 2,
+      "EtherNet/IP (CIP explicit messaging)": 2,
+      "BACnet/IP": 2,
+      "OPC UA": 1,
+      "SNMP": 1,
+      "S7comm / ISO-TSAP (Siemens S7, or ICCP/TASE.2 / IEC 61850 MMS)": 1
+    },
+    "write_event_count": 6,
+    "restart_stop_event_count": 1,
+    "discovery_broadcasts": {
+      "EtherNet/IP ListIdentity": 1,
+      "BACnet/IP Who-Is/Who-Has": 1,
+      "PROFINET DCP": 1
+    },
+    "profinet_frame_count": 1,
+    "ethercat_frame_count": 0,
+    "goose_frame_count": 5,
+    "sv_frame_count": 0,
+    "ptp_l2_frame_count": 0,
+    "external_egress_events": [
+      {
+        "ot_host": "10.10.20.40",
+        "external_ip": "8.8.8.8",
+        "protocol": "DNS"
+      },
+      {
+        "ot_host": "10.10.20.40",
+        "external_ip": "52.14.88.201",
+        "protocol": "HTTPS"
+      }
+    ],
+    "opcua_cert_issues": [],
+    "parse_errors": []
+  },
+  "nmap_overview": {
+    "host_count": 8,
+    "hosts": [
+      {
+        "ip": "10.10.20.10",
+        "open_ports": [
+          {
+            "port": 44818,
+            "proto": "tcp",
+            "service": "EtherNet-IP-2",
+            "product": "Rockwell Automation ControlLogix 5580",
+            "version": "33.011"
+          },
+          {
+            "port": 80,
+            "proto": "tcp",
+            "service": "http",
+            "product": "Rockwell embedded web server",
+            "version": null
+          },
+          {
+            "port": 4840,
+            "proto": "tcp",
+            "service": "opcua-tcp",
+            "product": null,
+            "version": null
+          }
+        ],
+        "os": "Rockwell Automation embedded"
+      },
+      {
+        "ip": "10.10.20.11",
+        "open_ports": [
+          {
+            "port": 102,
+            "proto": "tcp",
+            "service": "iso-tsap",
+            "product": "Siemens SIMATIC S7-1200",
+            "version": "V4.5"
+          },
+          {
+            "port": 80,
+            "proto": "tcp",
+            "service": "http",
+            "product": "Siemens S7-1200 web server",
+            "version": null
+          }
+        ],
+        "os": "Siemens SIMATIC embedded"
+      },
+      {
+        "ip": "10.10.20.12",
+        "open_ports": [
+          {
+            "port": 502,
+            "proto": "tcp",
+            "service": "modbus",
+            "product": "Moxa MGate Modbus gateway",
+            "version": "4.2"
+          },
+          {
+            "port": 23,
+            "proto": "tcp",
+            "service": "telnet",
+            "product": null,
+            "version": null
+          },
+          {
+            "port": 80,
+            "proto": "tcp",
+            "service": "http",
+            "product": null,
+            "version": null
+          }
+        ],
+        "os": "Linux 4.x (embedded)"
+      },
+      {
+        "ip": "10.10.20.20",
+        "open_ports": [
+          {
+            "port": 20000,
+            "proto": "tcp",
+            "service": "dnp",
+            "product": "SEL RTU DNP3 outstation",
+            "version": null
+          },
+          {
+            "port": 161,
+            "proto": "udp",
+            "service": "snmp",
+            "product": "net-snmp",
+            "version": "v2c"
+          }
+        ],
+        "os": "embedded"
+      },
+      {
+        "ip": "10.10.20.30",
+        "open_ports": [
+          {
+            "port": 47808,
+            "proto": "udp",
+            "service": "bacnet",
+            "product": "Building controller",
+            "version": null
+          },
+          {
+            "port": 23,
+            "proto": "tcp",
+            "service": "telnet",
+            "product": null,
+            "version": null
+          }
+        ],
+        "os": "embedded"
+      },
+      {
+        "ip": "10.10.20.6",
+        "open_ports": [
+          {
+            "port": 3389,
+            "proto": "tcp",
+            "service": "ms-wbt-server",
+            "product": "Microsoft Terminal Services",
+            "version": null
+          },
+          {
+            "port": 445,
+            "proto": "tcp",
+            "service": "microsoft-ds",
+            "product": null,
+            "version": null
+          },
+          {
+            "port": 44818,
+            "proto": "tcp",
+            "service": "EtherNet-IP-2",
+            "product": "Studio 5000 Logix Designer",
+            "version": "32.00"
+          }
+        ],
+        "os": "Microsoft Windows 10"
+      },
+      {
+        "ip": "10.10.20.40",
+        "open_ports": [
+          {
+            "port": 4840,
+            "proto": "tcp",
+            "service": "opcua-tcp",
+            "product": "OPC UA historian server",
+            "version": null
+          },
+          {
+            "port": 445,
+            "proto": "tcp",
+            "service": "microsoft-ds",
+            "product": null,
+            "version": null
+          },
+          {
+            "port": 3389,
+            "proto": "tcp",
+            "service": "ms-wbt-server",
+            "product": null,
+            "version": null
+          },
+          {
+            "port": 21,
+            "proto": "tcp",
+            "service": "ftp",
+            "product": "Microsoft ftpd",
+            "version": null
+          }
+        ],
+        "os": "Microsoft Windows Server 2016"
+      },
+      {
+        "ip": "10.10.20.5",
+        "open_ports": [
+          {
+            "port": 3389,
+            "proto": "tcp",
+            "service": "ms-wbt-server",
+            "product": null,
+            "version": null
+          },
+          {
+            "port": 5900,
+            "proto": "tcp",
+            "service": "vnc",
+            "product": "TightVNC",
+            "version": "2.8"
+          }
+        ],
+        "os": "Microsoft Windows 10"
+      }
+    ],
+    "parse_errors": []
+  },
+  "cve_matches": [
+    {
+      "ip": "10.10.20.10",
+      "port": 44818,
+      "product_version": "Rockwell Automation ControlLogix 5580 33.011",
+      "cve": "CVE-2022-1161",
+      "cvss": 10.0,
+      "severity": "Critical",
+      "summary": "Affected Logix controller firmware writes user-readable program code to a separate memory location from the executed compiled code, allowing an attacker to modify one without the other, so an operator sees only normal-looking code.",
+      "source": "CISA ICSA-22-090-05"
+    },
+    {
+      "ip": "10.10.20.11",
+      "port": 102,
+      "product_version": "Siemens SIMATIC S7-1200 V4.5",
+      "cve": "CVE-2021-37172",
+      "cvss": 8.1,
+      "severity": "High",
+      "summary": "Affected S7-1200 CPU family devices fail to authenticate against configured passwords when provisioned using TIA Portal v13, allowing an attacker using TIA Portal v13+ to bypass authentication and download arbitrary programs to the PLC.",
+      "source": "CISA ICSA-21-222-09 (Update A)"
+    },
+    {
+      "ip": "10.10.20.11",
+      "port": 102,
+      "product_version": "Siemens SIMATIC S7-1200 V4.5",
+      "cve": "CVE-2025-24811",
+      "cvss": 7.5,
+      "severity": "High",
+      "summary": "Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 80/TCP, allowing an unauthenticated attacker to cause a denial of service.",
+      "source": "CISA ICSA-25-044-01"
+    },
+    {
+      "ip": "10.10.20.11",
+      "port": 102,
+      "product_version": "Siemens SIMATIC S7-1200 V4.5",
+      "cve": "CVE-2025-24812",
+      "cvss": 7.5,
+      "severity": "High",
+      "summary": "Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 102/TCP, allowing an attacker to cause a denial of service.",
+      "source": "CISA ICSA-25-044-01"
+    },
+    {
+      "ip": "10.10.20.11",
+      "port": 80,
+      "product_version": "Siemens S7-1200 web server",
+      "cve": "CVE-2021-37172",
+      "cvss": 8.1,
+      "severity": "High",
+      "summary": "Affected S7-1200 CPU family devices fail to authenticate against configured passwords when provisioned using TIA Portal v13, allowing an attacker using TIA Portal v13+ to bypass authentication and download arbitrary programs to the PLC.",
+      "source": "CISA ICSA-21-222-09 (Update A)"
+    },
+    {
+      "ip": "10.10.20.11",
+      "port": 80,
+      "product_version": "Siemens S7-1200 web server",
+      "cve": "CVE-2025-24811",
+      "cvss": 7.5,
+      "severity": "High",
+      "summary": "Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 80/TCP, allowing an unauthenticated attacker to cause a denial of service.",
+      "source": "CISA ICSA-25-044-01"
+    },
+    {
+      "ip": "10.10.20.11",
+      "port": 80,
+      "product_version": "Siemens S7-1200 web server",
+      "cve": "CVE-2025-24812",
+      "cvss": 7.5,
+      "severity": "High",
+      "summary": "Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 102/TCP, allowing an attacker to cause a denial of service.",
+      "source": "CISA ICSA-25-044-01"
+    },
+    {
+      "ip": "10.10.20.6",
+      "port": 44818,
+      "product_version": "Studio 5000 Logix Designer 32.00",
+      "cve": "CVE-2022-1159",
+      "cvss": 7.7,
+      "severity": "High",
+      "summary": "An attacker with administrator access on a workstation running Studio 5000 Logix Designer could inject controller code undetectable to a user.",
+      "source": "CISA ICSA-22-090-07"
+    }
+  ],
+  "baseline_diff": null,
+  "risks": [
+    {
+      "id": "OT-006",
+      "title": "Device restart / STOP / cold-restart commands observed",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability"
+      ],
+      "likelihood": "Medium",
+      "evidence": "1 events: [{'protocol': 'DNP3', 'detail': 'Cold Restart', 'src': '10.10.10.77', 'dst': '10.10.20.20', 'time': '2026-11-14T02:13:30Z'}]",
+      "mitigation": "Treat any unplanned STOP/restart command as a potential incident. Restrict which hosts may send CPU STOP/START, cold/warm restart, or diagnostic-restart requests; many PLCs support a physical RUN/STOP keyswitch or password lock -- enable it. Alert in real time on these function codes via an ICS-aware monitoring tool.",
+      "references": [
+        "IEC 62443-3-3 SR 3.x",
+        "NIST SP 800-82r3 \u00a75",
+        "ICS-CERT alerts on unauthorized PLC stop"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0816",
+          "name": "Device Restart/Shutdown"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-012",
+      "title": "Converged IT/OT host: 10.10.20.10 exposes both OT protocol(s) and general IT services",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity",
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "OT ports: [44818, 4840]; IT-risk ports also open: ['80/http']",
+      "mitigation": "A single host exposing both OT protocols and general-purpose IT services (RDP/SMB/HTTP/FTP/Telnet/VNC) is a high-value pivot point: compromise via the IT-facing service can lead directly to control of the OT function. Move IT-style remote access behind a jump host with MFA, disable unused services, and place this host in its own tightly scoped zone rather than a flat OT/IT network.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a75.4/\u00a76",
+        "Purdue Model segmentation"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0866",
+          "name": "Exploitation of Remote Services"
+        },
+        {
+          "id": "T0886",
+          "name": "Remote Services"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-015",
+      "title": "Converged IT/OT host: 10.10.20.11 exposes both OT protocol(s) and general IT services",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity",
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "OT ports: [102]; IT-risk ports also open: ['80/http']",
+      "mitigation": "A single host exposing both OT protocols and general-purpose IT services (RDP/SMB/HTTP/FTP/Telnet/VNC) is a high-value pivot point: compromise via the IT-facing service can lead directly to control of the OT function. Move IT-style remote access behind a jump host with MFA, disable unused services, and place this host in its own tightly scoped zone rather than a flat OT/IT network.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a75.4/\u00a76",
+        "Purdue Model segmentation"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0866",
+          "name": "Exploitation of Remote Services"
+        },
+        {
+          "id": "T0886",
+          "name": "Remote Services"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-018",
+      "title": "Converged IT/OT host: 10.10.20.12 exposes both OT protocol(s) and general IT services",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity",
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "OT ports: [502]; IT-risk ports also open: ['23/telnet', '80/http']",
+      "mitigation": "A single host exposing both OT protocols and general-purpose IT services (RDP/SMB/HTTP/FTP/Telnet/VNC) is a high-value pivot point: compromise via the IT-facing service can lead directly to control of the OT function. Move IT-style remote access behind a jump host with MFA, disable unused services, and place this host in its own tightly scoped zone rather than a flat OT/IT network.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a75.4/\u00a76",
+        "Purdue Model segmentation"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0866",
+          "name": "Exploitation of Remote Services"
+        },
+        {
+          "id": "T0886",
+          "name": "Remote Services"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-023",
+      "title": "Converged IT/OT host: 10.10.20.30 exposes both OT protocol(s) and general IT services",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity",
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "OT ports: [47808]; IT-risk ports also open: ['23/telnet']",
+      "mitigation": "A single host exposing both OT protocols and general-purpose IT services (RDP/SMB/HTTP/FTP/Telnet/VNC) is a high-value pivot point: compromise via the IT-facing service can lead directly to control of the OT function. Move IT-style remote access behind a jump host with MFA, disable unused services, and place this host in its own tightly scoped zone rather than a flat OT/IT network.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a75.4/\u00a76",
+        "Purdue Model segmentation"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0866",
+          "name": "Exploitation of Remote Services"
+        },
+        {
+          "id": "T0886",
+          "name": "Remote Services"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-026",
+      "title": "Converged IT/OT host: 10.10.20.6 exposes both OT protocol(s) and general IT services",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity",
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "OT ports: [44818]; IT-risk ports also open: ['3389/ms-wbt-server', '445/microsoft-ds']",
+      "mitigation": "A single host exposing both OT protocols and general-purpose IT services (RDP/SMB/HTTP/FTP/Telnet/VNC) is a high-value pivot point: compromise via the IT-facing service can lead directly to control of the OT function. Move IT-style remote access behind a jump host with MFA, disable unused services, and place this host in its own tightly scoped zone rather than a flat OT/IT network.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a75.4/\u00a76",
+        "Purdue Model segmentation"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0866",
+          "name": "Exploitation of Remote Services"
+        },
+        {
+          "id": "T0886",
+          "name": "Remote Services"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-028",
+      "title": "Converged IT/OT host: 10.10.20.40 exposes both OT protocol(s) and general IT services",
+      "severity": "Critical",
+      "score": 43,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity",
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "OT ports: [4840]; IT-risk ports also open: ['445/microsoft-ds', '3389/ms-wbt-server', '21/ftp']",
+      "mitigation": "A single host exposing both OT protocols and general-purpose IT services (RDP/SMB/HTTP/FTP/Telnet/VNC) is a high-value pivot point: compromise via the IT-facing service can lead directly to control of the OT function. Move IT-style remote access behind a jump host with MFA, disable unused services, and place this host in its own tightly scoped zone rather than a flat OT/IT network.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a75.4/\u00a76",
+        "Purdue Model segmentation"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0866",
+          "name": "Exploitation of Remote Services"
+        },
+        {
+          "id": "T0886",
+          "name": "Remote Services"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-031",
+      "title": "Potential known vulnerability match on 10.10.20.10:44818 -- CVE-2022-1161",
+      "severity": "Critical",
+      "score": 41,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Rockwell Automation ControlLogix 5580 33.011' matched CVE database keyword(s) for CVE-2022-1161 (CVSS 10.0). Affected Logix controller firmware writes user-readable program code to a separate memory location from the executed compiled code, allowing an attacker to modify one without the other, so an operator sees only normal-looking code. Source: CISA ICSA-22-090-05",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-22-090-05",
+        "CVE-2022-1161"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-002",
+      "title": "IEC 61850 GOOSE traffic observed (substation protection/interlocking messaging)",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Safety",
+        "Availability"
+      ],
+      "likelihood": "High",
+      "evidence": "5 GOOSE frames observed",
+      "mitigation": "GOOSE is unauthenticated by default and directly drives protection relay tripping and interlocking logic -- a forged or replayed GOOSE message can cause a mis-trip or prevent a required trip. Isolate GOOSE/SV traffic to its own VLAN restricted to the substation LAN, disable unused subscribers, and where supported adopt IEC 62351-6 GOOSE authentication.",
+      "references": [
+        "IEC 62351-6",
+        "IEC 61850-8-1",
+        "NIST SP 800-82r3 \u00a76"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T1692.001",
+          "name": "Unauthorized Message: Command Message"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-004",
+      "title": "Write/control commands observed on the wire (changes to coils, registers, tags, or setpoints)",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "6 write/control events, by protocol: {'Modbus/TCP': 3, 'DNP3': 1, 'BACnet/IP': 1, 'EtherNet/IP (CIP)': 1}. Sample: [{'protocol': 'Modbus/TCP', 'detail': 'Write Single Register', 'src': '10.10.20.5', 'dst': '10.10.20.12', 'time': '2026-11-12T14:01:10Z'}, {'protocol': 'DNP3', 'detail': 'Direct Operate', 'src': '10.10.20.5', 'dst': '10.10.20.20', 'time': '2026-11-12T14:02:00Z'}, {'protocol': 'BACnet/IP', 'src': '10.10.20.5', 'dst': '10.10.20.30', 'time': '2026-11-12T14:05:20Z', 'detail': 'WriteProperty'}, {'protocol': 'Modbus/TCP', 'detail': 'Write Single Register', 'src': '10.10.10.77', 'dst': '10.10.20.12', 'time': '2026-11-14T02:13:00Z'}, {'protocol': 'Modbus/TCP', 'detail': 'Write Multiple Coils', 'src': '10.10.10.77', 'dst': '10.10.20.12', 'time': '2026-11-14T02:13:04Z'}, {'protocol': 'EtherNet/IP (CIP)', 'detail': \"Write Tag Service (Rockwell/Logix) -- Tag: 'PumpSpeed_SP'\", 'src': '10.10.20.6', 'dst': '10.10.20.10', 'time': '2026-11-14T02:14:30Z'}]",
+      "mitigation": "Confirm every write/control source is an authorized engineering workstation or control system, on an approved change window. Implement an allow-list so only specific hosts can send write function codes/services to specific PLCs/RTUs (protocol-aware firewall or ICS IDS enforcement). Log and alert on all control-direction commands; require dual-authorization / change-management approval for production writes.",
+      "references": [
+        "IEC 62443-3-3 SR 2.x (Use Control)",
+        "NIST SP 800-82r3 \u00a75.6",
+        "ISA-62443-2-1"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T1692.001",
+          "name": "Unauthorized Message: Command Message"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-008",
+      "title": "OPC UA session negotiated with SecurityPolicy = None (no signing or encryption)",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "OPC UA Hello/OpenSecureChannel referencing SecurityPolicy#None observed in capture",
+      "mitigation": "Configure the OPC UA server to require Sign or SignAndEncrypt security modes and disable the None security policy entirely. Use certificate-based mutual authentication between clients and the server.",
+      "references": [
+        "OPC 10000-2 (OPC UA Security)",
+        "NIST SP 800-82r3 \u00a76"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-009",
+      "title": "SNMP with default/well-known community strings observed (public)",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Community strings seen in cleartext: ['public']. Requests (src -> dst, community, PDU): [('10.10.20.5', '10.10.20.20', 'public', 'get')]",
+      "mitigation": "Default SNMP v1/v2c community strings allow read (and sometimes write) access to device configuration with no real authentication. Change to unique, non-default strings at minimum, and migrate to SNMPv3 with authentication and encryption.",
+      "references": [
+        "CIS Controls v8 \u00a74",
+        "NIST SP 800-82r3 \u00a76"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T1694.001",
+          "name": "Insecure Credentials: Default Credentials"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-011",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.10",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.10: ['44818/EtherNet/IP (CIP explicit messaging)', '4840/OPC UA']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-013",
+      "title": "Cleartext management protocol(s) open on 10.10.20.10",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "['80/http']",
+      "mitigation": "Telnet/FTP/plain HTTP transmit credentials and commands in cleartext. Disable these in favor of SSH/SFTP/HTTPS where the device supports it; where legacy equipment cannot be changed, isolate it behind a dedicated firewall and restrict source IPs to a jump host.",
+      "references": [
+        "NIST SP 800-82r3 \u00a76",
+        "CIS Controls v8 \u00a74"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-014",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.11",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.11: ['102/S7comm / ISO-TSAP (Siemens S7, or ICCP/TASE.2 / IEC 61850 MMS)']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-016",
+      "title": "Cleartext management protocol(s) open on 10.10.20.11",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "['80/http']",
+      "mitigation": "Telnet/FTP/plain HTTP transmit credentials and commands in cleartext. Disable these in favor of SSH/SFTP/HTTPS where the device supports it; where legacy equipment cannot be changed, isolate it behind a dedicated firewall and restrict source IPs to a jump host.",
+      "references": [
+        "NIST SP 800-82r3 \u00a76",
+        "CIS Controls v8 \u00a74"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-017",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.12",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.12: ['502/Modbus/TCP']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-019",
+      "title": "Cleartext management protocol(s) open on 10.10.20.12",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "['23/telnet', '80/http']",
+      "mitigation": "Telnet/FTP/plain HTTP transmit credentials and commands in cleartext. Disable these in favor of SSH/SFTP/HTTPS where the device supports it; where legacy equipment cannot be changed, isolate it behind a dedicated firewall and restrict source IPs to a jump host.",
+      "references": [
+        "NIST SP 800-82r3 \u00a76",
+        "CIS Controls v8 \u00a74"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-020",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.20",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.20: ['20000/DNP3', '161/SNMP']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-022",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.30",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.30: ['47808/BACnet/IP']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-024",
+      "title": "Cleartext management protocol(s) open on 10.10.20.30",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "['23/telnet']",
+      "mitigation": "Telnet/FTP/plain HTTP transmit credentials and commands in cleartext. Disable these in favor of SSH/SFTP/HTTPS where the device supports it; where legacy equipment cannot be changed, isolate it behind a dedicated firewall and restrict source IPs to a jump host.",
+      "references": [
+        "NIST SP 800-82r3 \u00a76",
+        "CIS Controls v8 \u00a74"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-025",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.6",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.6: ['44818/EtherNet/IP (CIP explicit messaging)']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-027",
+      "title": "OT/ICS service(s) directly reachable via network scan on 10.10.20.40",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "Open OT ports on 10.10.20.40: ['4840/OPC UA']",
+      "mitigation": "Confirm this host should be reachable from wherever the scan originated. OT protocol ports should generally not be reachable from IT networks or the internet. Apply firewall rules restricting access to known engineering workstations/SCADA servers only, per IEC 62443 zone/conduit design.",
+      "references": [
+        "IEC 62443-3-2/3-3",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-029",
+      "title": "Cleartext management protocol(s) open on 10.10.20.40",
+      "severity": "High",
+      "score": 35,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "['21/ftp']",
+      "mitigation": "Telnet/FTP/plain HTTP transmit credentials and commands in cleartext. Disable these in favor of SSH/SFTP/HTTPS where the device supports it; where legacy equipment cannot be changed, isolate it behind a dedicated firewall and restrict source IPs to a jump host.",
+      "references": [
+        "NIST SP 800-82r3 \u00a76",
+        "CIS Controls v8 \u00a74"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-005",
+      "title": "Write/control or restart commands observed outside the configured maintenance window (UTC)",
+      "severity": "High",
+      "score": 33,
+      "ot_impact": [
+        "Safety",
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "Medium",
+      "evidence": "4 event(s) outside window (start_hour=18, end_hour=6 UTC, flag_weekends=True). Sample: [{'protocol': 'Modbus/TCP', 'detail': 'Write Single Register', 'src': '10.10.10.77', 'dst': '10.10.20.12', 'time': '2026-11-14T02:13:00Z'}, {'protocol': 'Modbus/TCP', 'detail': 'Write Multiple Coils', 'src': '10.10.10.77', 'dst': '10.10.20.12', 'time': '2026-11-14T02:13:04Z'}, {'protocol': 'EtherNet/IP (CIP)', 'detail': \"Write Tag Service (Rockwell/Logix) -- Tag: 'PumpSpeed_SP'\", 'src': '10.10.20.6', 'dst': '10.10.20.10', 'time': '2026-11-14T02:14:30Z'}, {'protocol': 'DNP3', 'detail': 'Cold Restart', 'src': '10.10.10.77', 'dst': '10.10.20.20', 'time': '2026-11-14T02:13:30Z'}]",
+      "mitigation": "Control changes outside a defined maintenance window are a strong indicator of either an emergency response, an unauthorized change, or a compromised source. Cross-reference against the change-management log; if unexplained, treat as a potential incident. Adjust the off_hours window in the tool's config to match your actual maintenance schedule (values are UTC).",
+      "references": [
+        "IEC 62443-2-1 (change management)",
+        "NIST SP 800-82r3 \u00a75.6"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T1692.001",
+          "name": "Unauthorized Message: Command Message"
+        },
+        {
+          "id": "T0816",
+          "name": "Device Restart/Shutdown"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-010",
+      "title": "OT-associated host communicating with external/internet address(es)",
+      "severity": "High",
+      "score": 33,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Medium",
+      "evidence": "[{'ot_host': '10.10.20.40', 'external_ip': '8.8.8.8', 'protocol': 'DNS'}, {'ot_host': '10.10.20.40', 'external_ip': '52.14.88.201', 'protocol': 'HTTPS'}]",
+      "mitigation": "OT devices and their directly-communicating hosts generally should not need direct internet access. Verify each destination is expected (e.g. an approved NTP pool); unexplained DNS/HTTP/HTTPS egress from an OT-adjacent host can indicate malware callback (C2), unauthorized software, or a misconfigured firewall rule. Restrict outbound access from the OT zone to an explicit allow-list via an OT-DMZ firewall.",
+      "references": [
+        "IEC 62443-3-2 (zones/conduits)",
+        "NIST SP 800-82r3 \u00a76.2"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0885",
+          "name": "Commonly Used Port"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-032",
+      "title": "Potential known vulnerability match on 10.10.20.11:102 -- CVE-2021-37172",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Siemens SIMATIC S7-1200 V4.5' matched CVE database keyword(s) for CVE-2021-37172 (CVSS 8.1). Affected S7-1200 CPU family devices fail to authenticate against configured passwords when provisioned using TIA Portal v13, allowing an attacker using TIA Portal v13+ to bypass authentication and download arbitrary programs to the PLC. Source: CISA ICSA-21-222-09 (Update A)",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-21-222-09 (Update A)",
+        "CVE-2021-37172"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-033",
+      "title": "Potential known vulnerability match on 10.10.20.11:102 -- CVE-2025-24811",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Siemens SIMATIC S7-1200 V4.5' matched CVE database keyword(s) for CVE-2025-24811 (CVSS 7.5). Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 80/TCP, allowing an unauthenticated attacker to cause a denial of service. Source: CISA ICSA-25-044-01",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-25-044-01",
+        "CVE-2025-24811"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-034",
+      "title": "Potential known vulnerability match on 10.10.20.11:102 -- CVE-2025-24812",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Siemens SIMATIC S7-1200 V4.5' matched CVE database keyword(s) for CVE-2025-24812 (CVSS 7.5). Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 102/TCP, allowing an attacker to cause a denial of service. Source: CISA ICSA-25-044-01",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-25-044-01",
+        "CVE-2025-24812"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-035",
+      "title": "Potential known vulnerability match on 10.10.20.11:80 -- CVE-2021-37172",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Siemens S7-1200 web server' matched CVE database keyword(s) for CVE-2021-37172 (CVSS 8.1). Affected S7-1200 CPU family devices fail to authenticate against configured passwords when provisioned using TIA Portal v13, allowing an attacker using TIA Portal v13+ to bypass authentication and download arbitrary programs to the PLC. Source: CISA ICSA-21-222-09 (Update A)",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-21-222-09 (Update A)",
+        "CVE-2021-37172"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-036",
+      "title": "Potential known vulnerability match on 10.10.20.11:80 -- CVE-2025-24811",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Siemens S7-1200 web server' matched CVE database keyword(s) for CVE-2025-24811 (CVSS 7.5). Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 80/TCP, allowing an unauthenticated attacker to cause a denial of service. Source: CISA ICSA-25-044-01",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-25-044-01",
+        "CVE-2025-24811"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-037",
+      "title": "Potential known vulnerability match on 10.10.20.11:80 -- CVE-2025-24812",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Siemens S7-1200 web server' matched CVE database keyword(s) for CVE-2025-24812 (CVSS 7.5). Affected S7-1200 CPU 1214C devices do not correctly process certain specially crafted packets sent to Port 102/TCP, allowing an attacker to cause a denial of service. Source: CISA ICSA-25-044-01",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-25-044-01",
+        "CVE-2025-24812"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-038",
+      "title": "Potential known vulnerability match on 10.10.20.6:44818 -- CVE-2022-1159",
+      "severity": "High",
+      "score": 31,
+      "ot_impact": [
+        "Integrity",
+        "Availability"
+      ],
+      "likelihood": "Low",
+      "evidence": "Nmap-reported service/version 'Studio 5000 Logix Designer 32.00' matched CVE database keyword(s) for CVE-2022-1159 (CVSS 7.7). An attacker with administrator access on a workstation running Studio 5000 Logix Designer could inject controller code undetectable to a user. Source: CISA ICSA-22-090-07",
+      "mitigation": "This is a KEYWORD MATCH, not a confirmed vulnerable-version determination -- verify the exact affected version range against the source advisory before acting. If confirmed, apply the vendor patch/mitigation or the CISA advisory's workaround, and prioritize based on exploitability and exposure (is this port reachable beyond the engineering LAN?).",
+      "references": [
+        "CISA ICSA-22-090-07",
+        "CVE-2022-1159"
+      ],
+      "mitre_attack": [],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-001",
+      "title": "Unauthenticated, cleartext OT protocol traffic observed (BACnet/IP, DNP3, EtherNet/IP (CIP), IEC 61850 GOOSE, Modbus/TCP, OPC UA, PROFINET, S7comm)",
+      "severity": "Medium",
+      "score": 25,
+      "ot_impact": [
+        "Confidentiality",
+        "Integrity"
+      ],
+      "likelihood": "High",
+      "evidence": "42 packets across protocols: {'Modbus/TCP': 33, 'DNP3': 2, 'EtherNet/IP (CIP explicit messaging)': 2, 'BACnet/IP': 2, 'OPC UA': 1, 'SNMP': 1, 'S7comm / ISO-TSAP (Siemens S7, or ICCP/TASE.2 / IEC 61850 MMS)': 1}",
+      "mitigation": "These protocols have no built-in authentication or encryption by design. Segment OT traffic behind protocol-aware firewalls (IEC 62443 zones/conduits), restrict which hosts may originate traffic to these ports via ACLs, and where supported migrate to secured variants (DNP3 Secure Authentication, OPC UA with signing+encryption, S7 with TLS on newer CPUs, BACnet/SC, IEC 62351-6 secure GOOSE).",
+      "references": [
+        "IEC 62443-3-3",
+        "NIST SP 800-82r3 \u00a76",
+        "NSA/CISA ICS/OT security advisories"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-003",
+      "title": "PROFINET traffic observed (real-time fieldbus over raw Ethernet)",
+      "severity": "Medium",
+      "score": 23,
+      "ot_impact": [
+        "Availability",
+        "Integrity"
+      ],
+      "likelihood": "Medium",
+      "evidence": "1 PROFINET frames observed",
+      "mitigation": "PROFINET RT/DCP has no built-in authentication and runs directly over Ethernet (bypassing IP-layer ACLs). Enforce segmentation at the switch/VLAN level, disable DCP set/response on ports facing untrusted segments, and use PROFINET Security Class 3 devices where available.",
+      "references": [
+        "PI PROFINET Security Guideline",
+        "NIST SP 800-82r3 \u00a76"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0842",
+          "name": "Network Sniffing"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-007",
+      "title": "OT device discovery / broadcast enumeration traffic observed",
+      "severity": "Medium",
+      "score": 23,
+      "ot_impact": [
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": {
+        "EtherNet/IP ListIdentity": 1,
+        "BACnet/IP Who-Is/Who-Has": 1,
+        "PROFINET DCP": 1
+      },
+      "mitigation": "Broadcast discovery is normal for engineering tools but is also the first step of reconnaissance. Confirm the source is an authorized engineering/BAS workstation. Restrict discovery broadcasts to a management VLAN and monitor discovery volume for spikes.",
+      "references": [
+        "IEC 62443-3-3",
+        "BACnet Secure Connect (BACnet/SC) guidance"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0888",
+          "name": "Remote System Information Discovery"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-021",
+      "title": "SNMP service exposed on 10.10.20.20",
+      "severity": "Medium",
+      "score": 23,
+      "ot_impact": [
+        "Confidentiality"
+      ],
+      "likelihood": "Medium",
+      "evidence": "SNMP open on 10.10.20.20 (product/version: net-snmp v2c)",
+      "mitigation": "Verify SNMP version and community strings (cross-reference with PCAP findings if available). Restrict SNMP to a management VLAN and migrate to SNMPv3.",
+      "references": [
+        "NIST SP 800-82r3 \u00a76"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T1694.001",
+          "name": "Insecure Credentials: Default Credentials"
+        }
+      ],
+      "cve_refs": []
+    },
+    {
+      "id": "OT-030",
+      "title": "Active scanning risk to fragile OT/ICS devices",
+      "severity": "Medium",
+      "score": 21,
+      "ot_impact": [
+        "Availability",
+        "Safety"
+      ],
+      "likelihood": "Low",
+      "evidence": "General methodology caveat -- applies whenever intrusive Nmap scans (service/version detection, OS fingerprinting, scripts) are run against live OT devices.",
+      "mitigation": "Many PLCs/RTUs run minimal TCP/IP stacks and have crashed or entered fail states from routine scans (SYN floods, malformed probes, aggressive -sV/-A). Prefer passive PCAP-based asset discovery for production OT networks; if active scanning is required, use ICS-aware tools/rate-limited scans, get change-management approval, scan during a maintenance window, and have rollback/restart procedures ready.",
+      "references": [
+        "NIST SP 800-82r3 \u00a75.4",
+        "SANS ICS security guidance on active scanning"
+      ],
+      "mitre_attack": [
+        {
+          "id": "T0846.001",
+          "name": "Remote System Discovery: Port Scan"
+        }
+      ],
+      "cve_refs": []
+    }
+  ]
+}

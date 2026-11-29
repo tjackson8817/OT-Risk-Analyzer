@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!-- SYNTHETIC sample scan of a fictional plant, for demonstrating OT Risk Analyzer -->
+<nmaprun scanner="nmap" args="nmap -sV -p 21,23,80,102,161,445,502,3389,4840,20000,44818,47808 -oX example_water_plant_nmap.xml 10.10.20.0/24" start="1763089200" version="7.95">
+<host><status state="up"/><address addr="10.10.20.10" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="44818"><state state="open"/><service name="EtherNet-IP-2" product='Rockwell Automation ControlLogix 5580' version='33.011'/></port>
+    <port protocol="tcp" portid="80"><state state="open"/><service name="http" product='Rockwell embedded web server'/></port>
+    <port protocol="tcp" portid="4840"><state state="open"/><service name="opcua-tcp"/></port>
+  </ports><os><osmatch name="Rockwell Automation embedded" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.11" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="102"><state state="open"/><service name="iso-tsap" product='Siemens SIMATIC S7-1200' version='V4.5'/></port>
+    <port protocol="tcp" portid="80"><state state="open"/><service name="http" product='Siemens S7-1200 web server'/></port>
+  </ports><os><osmatch name="Siemens SIMATIC embedded" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.12" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="502"><state state="open"/><service name="modbus" product='Moxa MGate Modbus gateway' version='4.2'/></port>
+    <port protocol="tcp" portid="23"><state state="open"/><service name="telnet"/></port>
+    <port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+  </ports><os><osmatch name="Linux 4.x (embedded)" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.20" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="20000"><state state="open"/><service name="dnp" product='SEL RTU DNP3 outstation'/></port>
+    <port protocol="udp" portid="161"><state state="open"/><service name="snmp" product='net-snmp' version='v2c'/></port>
+  </ports><os><osmatch name="embedded" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.30" addrtype="ipv4"/><ports>
+    <port protocol="udp" portid="47808"><state state="open"/><service name="bacnet" product='Building controller'/></port>
+    <port protocol="tcp" portid="23"><state state="open"/><service name="telnet"/></port>
+  </ports><os><osmatch name="embedded" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.6" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="3389"><state state="open"/><service name="ms-wbt-server" product='Microsoft Terminal Services'/></port>
+    <port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds"/></port>
+    <port protocol="tcp" portid="44818"><state state="open"/><service name="EtherNet-IP-2" product='Studio 5000 Logix Designer' version='32.00'/></port>
+  </ports><os><osmatch name="Microsoft Windows 10" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.40" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="4840"><state state="open"/><service name="opcua-tcp" product='OPC UA historian server'/></port>
+    <port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds"/></port>
+    <port protocol="tcp" portid="3389"><state state="open"/><service name="ms-wbt-server"/></port>
+    <port protocol="tcp" portid="21"><state state="open"/><service name="ftp" product='Microsoft ftpd'/></port>
+  </ports><os><osmatch name="Microsoft Windows Server 2016" accuracy="90"/></os></host>
+<host><status state="up"/><address addr="10.10.20.5" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="3389"><state state="open"/><service name="ms-wbt-server"/></port>
+    <port protocol="tcp" portid="5900"><state state="open"/><service name="vnc" product='TightVNC' version='2.8'/></port>
+  </ports><os><osmatch name="Microsoft Windows 10" accuracy="90"/></os></host>
+</nmaprun>
